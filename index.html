@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Viviana Cruz Torres - Personal Portfolio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap" rel="stylesheet">
+    <style>
+        /* Custom Colors defined by the user */
+        .bg-page {
+            background-color: #26467a; /* Dark Blue */
+        }
+        .bg-content {
+            background-color: #ebe0cd; /* Soft Beige/Tan */
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            min-height: 100vh;
+        }
+        .skill-tag {
+            background-color: #004F98;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 9999px; /* rounded-full */
+            font-size: 0.875rem; /* text-sm */
+            font-weight: 500; /* font-medium */
+            box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+        }
+        /* Generic Game Button Styles for Flappy Bird */
+        .game-button {
+            transition: all 0.3s;
+            box-shadow: 0 4px #003366; /* Darker shade for 3D effect */
+            transform: translateY(-2px);
+        }
+        .game-button:hover {
+            box-shadow: 0 6px #003366;
+            transform: translateY(-3px);
+        }
+        .game-button:active {
+            box-shadow: 0 2px #003366;
+            transform: translateY(1px);
+        }
+
+        /* --- Custom Flappy Bird Game Styles --- */
+        :root {
+            --primary-color: #0039a6;
+            --secondary-color: #0066cc;
+            --accent-color: #4d94ff;
+            --sky-color: #87CEEB;
+            --warning-color: #ffc107;
+            --success-color: #28a745;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .game-stats {
+            display: flex;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            font-size: 1.1rem;
+            flex-wrap: wrap;
+        }
+
+        .stat {
+            background: #ffffff;
+            padding: 0.5rem 1rem;
+            border-radius: 15px;
+            font-weight: 600;
+            color: var(--primary-color);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        #gameCanvas {
+            border: 4px solid var(--primary-color);
+            border-radius: 15px;
+            background: linear-gradient(180deg, var(--sky-color) 0%, #87CEEB 50%, #98FB98 100%);
+            box-shadow: 0 0 0 8px #98FB98, 0 8px 20px rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+        }
+        
+        .accelerate-button {
+            background: var(--success-color);
+            color: white;
+            padding: 1rem 2rem;
+            box-shadow: 0 4px #1e7e34; 
+        }
+
+        .accelerate-button:hover {
+            background: #218838;
+            animation: pulse 1s infinite;
+        }
+        /* --- End Flappy Bird Styles --- */
+    </style>
+</head>
+<body class="bg-page text-black">
+
+    <div id="app" class="min-h-screen flex flex-col items-center p-4 sm:p-8">
+        <main id="content-area" class="w-full max-w-4xl bg-content shadow-2xl rounded-xl p-6 sm:p-10 mb-8 transition-all duration-500">
+            </main>
+    </div>
+
+    <script>
+        // Set up initial state and DOM elements
+        let currentPage = 'home';
+        const contentArea = document.getElementById('content-area');
+
+        /**
+         * Renders the content of the current page based on the global state.
+         */
+        function renderPage() {
+            let htmlContent = '';
+            
+            // Generate the "Go Back" button for all non-home pages
+            const goBackButton = `
+                <button onclick="navigateTo('home')" class="
+                    mb-6 py-2 px-4 bg-page text-white font-semibold rounded-lg shadow-md 
+                    hover:bg-opacity-90 transition duration-300 transform hover:scale-105
+                ">
+                    ← Go Back to Homepage
+                </button>
+            `;
+
+            switch (currentPage) {
+                case 'home':
+                    htmlContent = getHomePageContent();
+                    break;
+                case 'hobbies':
+                    htmlContent = goBackButton + getHobbiesPageContent();
+                    break;
+                case 'discover':
+                    htmlContent = goBackButton + getDiscoverPageContent();
+                    break;
+                case 'resume':
+                    htmlContent = goBackButton + getResumePageContent();
+                    break;
+                case 'career':
+                    htmlContent = goBackButton + getCareerInterestsContent();
+                    break;
+                case 'game':
+                    htmlContent = goBackButton + getInteractiveGameContent();
+                    break;
+                default:
+                    htmlContent = `
+                        <h2 class="text-3xl font-bold mb-4">Page Not Found</h2>
+                        <p class="text-black">The page you requested does not exist.</p>
+                        <button onclick="navigateTo('home')" class="mt-4 text-page font-medium">Return Home</button>
+                    `;
+            }
+
+            // Apply a fade-out/fade-in effect for page transitions
+            contentArea.classList.add('opacity-0');
+            setTimeout(() => {
+                contentArea.innerHTML = htmlContent;
+                contentArea.classList.remove('opacity-0');
+                
+                // If we navigate to the game page, initialize the game after the content is in the DOM
+                if (currentPage === 'game') {
+                    initializeGame();
+                }
+
+            }, 100); 
+        }
+
+        /**
+         * Changes the current page state and re-renders the page.
+         * @param {string} pageName - The name of the page to navigate to.
+         */
+        function navigateTo(pageName) {
+            currentPage = pageName;
+            renderPage();
+            window.scrollTo(0, 0); // Scroll to top on navigation
+        }
+        
+        // Helper function to create the stylish navigation buttons
+        function NavButton(text, page) {
+            return `
+                <button 
+                    data-page="${page}" 
+                    onclick="navigateTo('${page}')"
+                    class="nav-button w-full sm:w-auto flex-1 mx-2 my-2 py-3 px-6 
+                        bg-page text-white font-bold text-lg rounded-xl shadow-lg 
+                        hover:ring-4 hover:ring-page transition duration-300 transform hover:scale-[1.02]
+                        hover:bg-opacity-95 text-center
+                    "
+                >
+                    ${text}
+                </button>
+            `;
+        }
+
+        // --- Home Page (Kept for site structure/navigation) ---
+        function getHomePageContent() {
+            return `
+                <header class="text-center mb-10">
+                    <img src="https://placehold.co/150x150/004F98/FFFFFF?text=Headshot" 
+                            alt="Viviana Cruz Torres Professional Headshot Placeholder" 
+                            class="rounded-full w-36 h-36 mx-auto mb-4 border-4 border-page shadow-lg object-cover">
+                    <h1 class="text-4xl sm:text-5xl font-extrabold text-black mb-1">VIVIANA CRUZ TORRES</h1>
+                    <p class="text-xl text-gray-700">Business Management Student | University of Minnesota Duluth</p>
+                </header>
+
+                <section class="mb-10 text-lg">
+                    <h2 class="text-3xl font-bold mb-4 border-b-2 border-page pb-2">Welcome & Introduction</h2>
+                    <p class="mb-4">I'm glad you're here. My name is Viviana Cruz Torres, and I am a dedicated and motivated second-year student at the University of Minnesota Duluth, pursuing a Bachelor of Business Administration with a major in Business Management. I am passionate about developing strong leadership skills, understanding the dynamics of organizational success, and preparing myself for a future career where I can make a meaningful impact.</p>
+                    <p class="mb-4">I created this website as a space to share my academic journey, showcase my experiences, and highlight the projects, interests, and goals that are shaping my professional path. As I continue to grow both personally and academically, I am committed to building a foundation rooted in hard work, curiosity, and continuous improvement.</p>
+                    <p>Whether you are here to learn more about my background, explore my work, or connect professionally, I hope this site provides a clear and authentic view of who I am and where I hope to go. Thank absolutely for taking the time to visit—I’m excited to continue expanding my skills and exploring new opportunities for growth.</p>
+                </section>
+
+                <section class="mb-10 p-6 bg-white bg-opacity-50 rounded-lg shadow-inner">
+                    <h2 class="text-3xl font-bold mb-4 text-black">Academic Overview & Involvement</h2>
+                    
+                    <div class="mb-6">
+                        <h3 class="text-xl font-semibold mb-2">University of Minnesota Duluth</h3>
+                        <p class="text-gray-800">I am currently a second-year student at the University of Minnesota Duluth pursuing a Bachelor of Business Administration in Business Management. My academic experience at UMD has provided me with a strong foundation in organizational leadership, strategic planning, and operational decision-making. Through rigorous coursework, applied learning, and collaborative projects, I have developed a disciplined approach to problem-solving and an appreciation for effective team dynamics.
+                        As I advance in my studies, I am committed to further strengthening my analytical, managerial, and communication skills. I look forward to continuing to engage in opportunities that enhance my understanding of the business landscape and prepare me for a purposeful and impactful career in management.</p>
+                    </div>
+
+                    <div class="mb-6">
+                        <h3 class="text-xl font-semibold mb-2">Phi Sigma Sigma Involvement</h3>
+                        <p class="text-gray-800">Being a member of Phi Sigma Sigma has been one of the most meaningful parts of my college experience. Through leadership opportunities, sisterhood events, and community service, I’ve grown both personally and professionally. The sorority has given me lifelong friendships, a strong support system, and a space to develop confidence while giving back to the community. Whether organizing philanthropic activities or connecting with sisters, Phi Sig has played a huge role in shaping who I am.</p>
+                    </div>
+
+                    <div>
+                        <h3 class="text-xl font-semibold mb-2">Hiking & Nature Photography</h3>
+                        <p class="text-gray-800">Exploring the outdoors is one of my favorite ways to recharge. I love hiking new trails, discovering quiet scenic spots, and capturing the beauty of nature through photography. Whether it’s documenting sunsets, wildlife, or hidden landscapes, being outside inspires me creatively and keeps me grounded. Hiking and nature photography help me combine adventure with artistry, allowing me to preserve the moments that make the outdoors so special.</p>
+                    </div>
+                </section>
+
+                <section class="text-center">
+                    <h2 class="text-3xl font-bold mb-6">Explore My Site</h2>
+                    <div class="flex flex-wrap justify-center -mx-2">
+                        ${NavButton('Hobbies Page', 'hobbies')}
+                        ${NavButton('Discover Page (UMD & Duluth)', 'discover')}
+                        ${NavButton('Resume Page', 'resume')}
+                        ${NavButton('Career Interests Section', 'career')}
+                        ${NavButton('Interactive Game Page', 'game')}
+                    </div>
+                </section>
+            `;
+        }
+        
+        // --- Hobbies Page (Content is exact match) ---
+        function getHobbiesPageContent() {
+            return `
+                <h2 class="text-4xl font-extrabold mb-6 border-b-4 border-page pb-2">Hobbies & Favorite Activities</h2>
+                
+                <div class="space-y-6 text-lg">
+                    <p class="mb-4">Outside of my academic and professional pursuits, I find joy in a variety of hobbies that allow me to express my creativity, stay active, and connect with the world around me.</p>
+                    
+                    <div class="p-5 rounded-lg shadow-md bg-white">
+                        <h3 class="text-2xl font-bold text-page mb-2">Culinary Pursuits</h3>
+                        <p>One of my greatest passions is baking and cooking. I love experimenting with new recipes, refining classic dishes, and sharing homemade meals with the people I care about. For me, the kitchen is a creative outlet—somewhere I can unwind, try new flavors, and bring others together through food.</p>
+                    </div>
+                    
+                    <div class="p-5 rounded-lg shadow-md bg-white">
+                        <h3 class="text-2xl font-bold text-page mb-2">Exploration, Nature, and Photography</h3>
+                        <p>I also enjoy exploring new places, whether that means discovering hidden spots around town or spending time in nature. I love taking photos along the way—capturing landscapes, everyday moments, and the people around me. Photography has become a meaningful way for me to document my experiences and appreciate the beauty in small details.</p>
+                    </div>
+
+                    <div class="p-5 rounded-lg shadow-md bg-white">
+                        <h3 class="text-2xl font-bold text-page mb-2">Social Life and Relaxation</h3>
+                        <p>Spending quality time with friends is another important part of my life. I love going out with them, trying new restaurants, visiting local events, or simply enjoying a fun night out. These moments keep me grounded and add a sense of balance and connection to my busy schedule. When I’m relaxing at home, you’ll often find me watching Gilmore Girls, my ultimate comfort show, or diving into action-packed movies, especially anything related to military storylines. I love the mix of emotional depth, fast-paced energy, and compelling characters that these genres offer. Together, these hobbies shape who I am—creative, curious, adventurous, and always eager to try something new.</p>
+                    </div>
+
+                    <div class="p-5 rounded-lg shadow-inner border-t-2 border-page">
+                        <h3 class="text-2xl font-semibold mb-2 text-page">Why these activities?</h3>
+                        <p>These activities are important to me because they help me connect with the people and environments around me. They also bring me peace and joy whenever I'm stuck.</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- Discover Page (Content is exact match) ---
+        function getDiscoverPageContent() {
+            return `
+                <h2 class="text-4xl font-extrabold mb-6 border-b-4 border-page pb-2">Discover Page: UMD & Duluth</h2>
+                
+                <div class="space-y-8 text-lg">
+                    <section class="p-6 rounded-lg shadow-md bg-white">
+                        <h3 class="text-2xl font-semibold mb-3 text-page">Why you chose University of Minnesota Duluth</h3>
+                        <p>From the start I knew I wanted to move away from home which is one of the Twin Cities- Minneapolis. I was looking for a more intimate experience with nature and the people around me. I fell in love with the campus and the area surrounding it. People may call it a boring place but I call it peaceful.</p>
+                    </section>
+
+                    <section class="p-6 rounded-lg shadow-md bg-white">
+                        <h3 class="text-2xl font-semibold mb-3 text-page">What you like about Duluth and the surrounding area</h3>
+                        <p>Nature! I love being able to go outside and just walk around without worry. My favorite places to go for a walk are Hartley park, Bagley hill and Hawk Ridge. I also love the main point of Duluth which is Superior lake and Canal park! Classics but they’re classics for a reason.</p>
+                    </section>
+                    
+                    <section class="p-6 rounded-lg shadow-md bg-white">
+                        <h3 class="text-2xl font-semibold mb-3 text-page">Personal experiences and campus highlights</h3>
+                        <p>My time at the University of Minnesota Duluth has been filled with meaningful experiences that have shaped both my personal growth and my academic journey. One of the most impactful aspects of my college experience has been becoming involved in campus life. Whether I’m collaborating with classmates on group projects, participating in student events, or spending time studying in my favorite spots around campus, UMD has provided an environment where I feel motivated to succeed and encouraged to go beyond my comfort zone. These experiences have helped me strengthen my communication skills, develop leadership qualities, and gain confidence in navigating academic and professional settings.Exploring the Duluth community has also been a highlight of my college experience. From discovering new local coffee shops to enjoying the natural beauty that surrounds campus</p>
+                    </section>
+
+                    <section>
+                        <h3 class="text-2xl font-semibold mb-4 border-b border-gray-400 pb-2">UMD Video</h3>
+                        <div class="aspect-w-16 aspect-h-9 w-full rounded-lg overflow-hidden shadow-xl" style="position: relative; padding-bottom: 56.25%; height: 0;">
+                            <iframe 
+                                src="https://www.youtube.com/embed/gH4l_R_5l-w" 
+                                frameborder="0" 
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" 
+                                allowfullscreen 
+                                class="w-full h-full absolute top-0 left-0"
+                                title="UMD Campus Tour Placeholder"
+                            ></iframe>
+                        </div>
+                        <p class="text-sm mt-2 text-gray-700">*(Placeholder video embed for the UMD video.)</p>
+                    </section>
+                </div>
+            `;
+        }
+
+        // --- Resume Page (Content is exact match) ---
+        function getResumePageContent() {
+            return `
+                <h2 class="text-4xl font-extrabold mb-6 border-b-4 border-page pb-2">Web-formatted version of your professional resume</h2>
+                
+                <div class="p-4 rounded-lg bg-page text-white mb-6 shadow-xl">
+                    <h3 class="text-2xl font-bold">Viviana Cruz</h3>
+                    <p class="text-sm">2826 Humboldt Ave N, Minneapolis, MN 55411 | Currently Located in Duluth, MN</p>
+                    <p class="text-sm">Phone: <a href="tel:612-201-7082" class="hover:underline">612-201-7082</a> | Email: <a href="mailto:vivianacruz206@gmail.com" class="hover:underline">vivianacruz206@gmail.com</a></p>
+                </div>
+
+                <div class="flex justify-center mb-8">
+                    <a href="placeholder_resume.pdf" download="VivianaCruzTorres_Resume.pdf" class="
+                        py-3 px-8 bg-red-600 text-white font-bold rounded-lg shadow-xl 
+                        hover:bg-red-700 transition duration-300 transform hover:scale-105
+                    ">
+                        Download button for PDF version of resume
+                    </a>
+                </div>
+
+                <div class="space-y-8 bg-white p-6 rounded-xl shadow-inner">
+                    <section>
+                        <h3 class="text-2xl font-bold mb-3 border-b-2 border-page pb-1">SUMMARY</h3>
+                        <p class="text-gray-800 italic">Enthusiastic college student eager to apply and expand knowledge while actively serving the community. Committed to being a loyal and valuable employee and collaborative team member.</p>
+                    </section>
+
+                    <section>
+                        <h3 class="text-2xl font-bold mb-3 border-b-2 border-page pb-1">EDUCATION</h3>
+                        <div class="mb-2">
+                            <p class="font-semibold text-lg">University of Minnesota Duluth, Business Management and International Business</p>
+                        </div>
+                        <div>
+                            <p class="font-semibold text-lg">Roosevelt High School</p>
+                        </div>
+                    </section>
+                    
+                    <section>
+                        <h3 class="text-2xl font-bold mb-3 border-b-2 border-page pb-1">PROFESSIONAL EXPERIENCE</h3>
+                        
+                        <div class="mb-6 border-l-4 border-yellow-500 pl-4">
+                            <p class="font-semibold text-lg">Assistant Manager (PIC) SuperOne Foods, November 2024 - Current 2025</p>
+                            <ul class="list-disc list-outside ml-6 mt-1 text-gray-800 text-sm space-y-1">
+                                <li>Manage daily store operations, including opening and closing procedures and staff coordination</li>
+                                <li>Process financial transactions accurately, including cash handling, balancing registers, and end-of-day reconciliation</li>
+                                <li>Oversee Minnesota Lottery and multi-state lottery sales, ensuring compliance with state regulations</li>
+                                <li>Train and supervise team members to maintain high standards of customer service and operational efficiency</li>
+                                <li>Handle customer inquiries and complaints, fostering a positive shopping experience</li>
+                                <li>Assist in other administrative tasks to support store management</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="mb-6 border-l-4 border-yellow-500 pl-4">
+                            <p class="font-semibold text-lg">Customer Service Associate (CSA), Walgreens, November 2023 - July 2024</p>
+                            <ul class="list-disc list-outside ml-6 mt-1 text-gray-800 text-sm space-y-1">
+                                <li>Assisted customers with various needs, ensuring a high level of service and satisfaction.</li>
+                                <li>Demonstrated knowledge of Western Union services and photo printing.</li>
+                                <li>Maintained cleanliness and organization of the workspace.</li>
+                                <li>Efficiently processed transactions while providing polite and prompt service.</li>
+                            </ul>
+                        </div>
+
+                        <div class="border-l-4 border-yellow-500 pl-4">
+                            <p class="font-semibold text-lg">After-School Assistant, Minneapolis Public Schools, October 2021 - February 2023</p>
+                            <ul class="list-disc list-outside ml-6 mt-1 text-gray-800 text-sm space-y-1">
+                                <li>Supported students in active learning, offering advice and encouragement to enhance their skills.</li>
+                                <li>Collaborated with staff to organize materials and maintain a well-functioning classroom environment.</li>
+                                <li>Managed attendance records for safety and proper transportation of students.</li>
+                                <li>Ensured a sanitary classroom to prevent illness and promote a safe learning atmosphere.</li>
+                                <li>Professionally handled phone inquiries during office hours.</li>
+                            </ul>
+                        </div>
+                    </section>
+
+                    <section>
+                        <h3 class="text-2xl font-bold mb-3 border-b-2 border-page pb-1">SKILLS</h3>
+                        <div class="flex flex-wrap gap-3">
+                            <span class="skill-tag">Bilingual (Minnesota Seal)</span>
+                            <span class="skill-tag">Strong organizational skills</span>
+                            <span class="skill-tag">Technical</span>
+                            <span class="skill-tag">Punctual and reliable</span>
+                            <span class="skill-tag">Adaptable and coachable</span>
+                            <span class="skill-tag">Strong leadership</span>
+                        </div>
+                    </section>
+                </div>
+            `;
+        }
+        
+        // --- Career Interests Section (Content is exact match) ---
+        function getCareerInterestsContent() {
+            return `
+                <h2 class="text-4xl font-extrabold mb-6 border-b-4 border-page pb-2">Career Interests: IBM & 3M</h2>
+                <p class="mb-8 text-lg">As I continue pursuing my Business Management degree, two companies that strongly inspire me are IBM and 3M. Both organizations represent the type of innovative, forward-thinking environments where I hope to apply my skills and grow professionally.</p>
+
+                <div class="space-y-10">
+                    <div class="bg-white p-6 rounded-lg shadow-xl border-t-4 border-blue-600">
+                        <h3 class="text-3xl font-bold mb-2 text-blue-800">IBM</h3>
+                        
+                        <h4 class="font-semibold text-lg mb-2">Contact Information</h4>
+                        <ul class="text-sm space-y-1 mb-4 border-l-2 pl-3">
+                            <li>Address: 1 New Orchard Road, Armonk, NY 10504</li>
+                            <li>Phone: 1-800-426-4968</li>
+                            <li>Website: ibm.com</li>
+                        </ul>
+                        
+                        <p class="text-gray-800">I am drawn to IBM because of its global reputation for innovation, technology leadership, and strategic problem-solving. The company’s focus on artificial intelligence, consulting, and digital transformation aligns with my passion for understanding how business and technology work together to strengthen organizations. IBM’s culture of collaboration and continuous learning is especially appealing as I work to develop strong leadership skills and prepare myself for a career that requires adaptability, communication, and creative thinking.</p>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-lg shadow-xl border-t-4 border-red-600">
+                        <h3 class="text-3xl font-bold mb-2 text-red-800">3M</h3>
+                        
+                        <h4 class="font-semibold text-lg mb-2">Contact Information</h4>
+                        <ul class="text-sm space-y-1 mb-4 border-l-2 pl-3">
+                            <li>Address: 3M Center, 2501 Hudson Road, Saint Paul, MN 55144</li>
+                            <li>Phone: 1-888-364-3577</li>
+                            <li>Website: 3m.com</li>
+                        </ul>
+
+                        <p class="text-gray-800">I am also highly interested in 3M because of its commitment to innovation, sustainability, and real-world impact. With products and solutions across healthcare, consumer goods, science, and technology, 3M represents a company where business management plays a vital role in shaping efficient operations, strong teamwork, and strategic decision-making. I admire 3M’s dedication to solving everyday problems through creativity and science, and I see it as an environment where I could grow while contributing to meaningful, large-scale projects.</p>
+                    </div>
+
+                    <div class="bg-white bg-opacity-70 p-6 rounded-lg shadow-inner">
+                        <h3 class="text-3xl font-bold mb-4 border-b-2 border-page pb-2">Why These Opportunities Appeal to Me</h3>
+                        <p class="mb-6 text-gray-800">Both IBM and 3M offer opportunities that align closely with my long-term goals. I am especially interested in roles that involve organizational leadership, project coordination, and strategic planning. These companies value innovation, teamwork, and efficiency—qualities that I strive to reflect in my academic work and personal experiences.</p>
+
+                        <h3 class="text-3xl font-bold mb-4 border-b-2 border-page pb-2">My Qualifications</h3>
+                        <p class="mb-6 text-gray-800">My coursework and experiences with my position has given me a strong foundation in leadership, communication, and planning. Through group projects, presentations, and campus involvement, I’ve built experience in problem-solving, teamwork, and understanding how organizations operate. I enjoy analyzing challenges, collaborating with others, and finding practical solutions—skills that are essential in both business and technology-driven environments.</p>
+
+                        <h3 class="text-3xl font-bold mb-4 border-b-2 border-page pb-2">How My Skills Align with Their Needs</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="p-4 bg-page text-white rounded-lg shadow-md">
+                                <p class="font-bold">Leadership & Teamwork:</p>
+                                <p class="text-sm">I work well in collaborative settings and enjoy contributing to group goals, which aligns with both companies’ emphasis on teamwork.</p>
+                            </div>
+                            <div class="p-4 bg-page text-white rounded-lg shadow-md">
+                                <p class="font-bold">Strategic Thinking:</p>
+                                <p class="text-sm">I’m drawn to roles that involve planning, organizing, and improving processes—skills that are valuable for innovation-focused companies.</p>
+                            </div>
+                            <div class="p-4 bg-page text-white rounded-lg shadow-md">
+                                <p class="font-bold">Adaptability & Growth Mindset:</p>
+                                <p class="text-sm">IBM and 3M both value continuous learning. I’m always eager to expand my knowledge and stay open to new challenges.</p>
+                            </div>
+                            <div class="p-4 bg-page text-white rounded-lg shadow-md">
+                                <p class="font-bold">Interest in Innovation:</p>
+                                <p class="text-sm">Whether in technology (IBM) or product development and science (3M), both companies match my curiosity and desire to work in forward-thinking environments.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- Interactive Game Page Content (Flappy Bird HTML Structure) ---
+        function getInteractiveGameContent() {
+            return `
+                <h2 class="text-4xl font-extrabold mb-6 border-b-4 border-page pb-2 text-center">Interactive Game: Flappy Bird 🐦</h2>
+                <div class="text-center bg-white p-6 rounded-xl shadow-inner">
+                    <div class="game-stats">
+                        <div class="stat">Score: <span id="currentScore">0</span></div>
+                        <div class="stat high-score" style="background: var(--warning-color); color: white;">High Score: <span id="highScore">0</span></div>
+                        <div class="stat">Level: <span id="currentLevel">1</span></div>
+                    </div>
+
+                    <div class="game-canvas-container flex justify-center mb-4">
+                        <canvas id="gameCanvas" width="640" height="360"></canvas>
+                    </div>
+
+                    <div class="game-controls flex justify-center gap-2 flex-wrap">
+                        <button class="game-button accelerate-button" id="accelerateBtn" onmousedown="accelerate(-4)" onmouseup="accelerate(0.05)" ontouchstart="accelerate(-4)" ontouchend="accelerate(0.05)">
+                            <i class="fas fa-rocket"></i> FLAP!
+                        </button>
+                        <button class="game-button bg-page text-white" id="startBtn" onclick="startGame()">Start Game</button>
+                        <button class="game-button bg-page text-white" id="pauseBtn" onclick="togglePause()" style="display: none;">Pause</button>
+                        <button class="game-button bg-page text-white" id="restartBtn" onclick="restartGame()" style="display: none;">Restart</button>
+                    </div>
+
+                    <div class="game-message mt-4 text-lg font-semibold text-page" id="gameMessage">Click "Start Game" to begin flying! 🚀</div>
+
+                    <div class="instructions mt-6 p-4 bg-content rounded-lg border border-page text-left max-w-sm mx-auto">
+                        <h3 class="text-xl font-bold mb-2 text-page text-center">How to Play</h3>
+                        <ul class="list-disc list-inside text-gray-800">
+                            <li>**Click**, hold, or press the **SPACE** key to make the bird fly up.</li>
+                            <li>Avoid hitting the green **pipes** or the **ground**.</li>
+                            <li>Pass through pipes to increase your score!</li>
+                        </ul>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- Flappy Bird Game Logic (Moved into initializeGame and helper functions) ---
+        
+        let gameInstance = null; // Store the game instance globally
+
+        class FlappyBirdGame {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.canvasWidth = this.canvas.width;
+                this.canvasHeight = this.canvas.height;
+                
+                this.gameRunning = false;
+                this.gameStarted = false;
+                this.gamePaused = false;
+                this.score = 0;
+                this.highScore = localStorage.getItem('flappyHighScore') || 0;
+                this.level = 1;
+                
+                this.bird = {
+                    x: 80, y: this.canvasHeight / 2, width: 40, height: 35,
+                    velocity: 0, gravity: 0.2, jumpPower: -4, color: '#FFD700'
+                };
+                
+                this.pipes = [];
+                this.pipeWidth = 50; 
+                this.pipeGap = 110; 
+                this.basePipeSpeed = 2; 
+                this.pipeSpeed = this.basePipeSpeed;
+                this.lastPipeTime = 0;
+                this.pipeInterval = 2000; 
+                
+                this.scoreDisplay = document.getElementById('currentScore');
+                this.highScoreDisplay = document.getElementById('highScore');
+                this.levelDisplay = document.getElementById('currentLevel');
+                this.messageDisplay = document.getElementById('gameMessage');
+                this.startBtn = document.getElementById('startBtn');
+                this.pauseBtn = document.getElementById('pauseBtn');
+                this.restartBtn = document.getElementById('restartBtn');
+
+                this.setupEventListeners();
+                this.updateDisplay();
+                this.draw();
+            }
+
+            setupEventListeners() {
+                document.addEventListener('keydown', (e) => {
+                    if (e.code === 'Space') {
+                        e.preventDefault();
+                        if (this.gameRunning && !this.gamePaused) {
+                            this.jump();
+                        } else if (!this.gameRunning && !this.gameStarted) {
+                            this.startGame(); 
+                        }
+                    }
+                });
+
+                this.canvas.addEventListener('mousedown', () => {
+                     if (this.gameRunning && !this.gamePaused) {
+                        this.jump();
+                    } else if (!this.gameRunning && !this.gameStarted) {
+                        this.startGame();
+                    }
+                });
+            }
+
+            jump() {
+                this.bird.velocity = this.bird.jumpPower;
+            }
+
+            startGame() {
+                this.gameRunning = true;
+                this.gameStarted = true;
+                this.gamePaused = false;
+                this.score = 0;
+                this.level = 1;
+                this.pipeSpeed = this.basePipeSpeed; 
+                this.pipeInterval = 2000;
+                
+                this.bird.y = this.canvasHeight / 2;
+                this.bird.velocity = 0;
+                this.pipes = [];
+                this.lastPipeTime = Date.now();
+                
+                this.updateDisplay();
+                this.messageDisplay.textContent = 'Use SPACE, click, or FLAP button! 🚀';
+                
+                this.startBtn.style.display = 'none';
+                this.pauseBtn.style.display = 'inline-block';
+                this.restartBtn.style.display = 'inline-block';
+                
+                this.gameLoop();
+            }
+
+            togglePause() {
+                if (!this.gameRunning) return;
+                
+                this.gamePaused = !this.gamePaused;
+                this.pauseBtn.textContent = this.gamePaused ? 'Resume' : 'Pause';
+                this.messageDisplay.textContent = this.gamePaused ? 'Game Paused' : 'Use SPACE, click, or FLAP button! 🚀';
+                
+                if (!this.gamePaused) {
+                    this.gameLoop();
+                }
+            }
+
+            restartGame() {
+                this.gameRunning = false;
+                this.gameStarted = false;
+                this.gamePaused = false;
+                this.score = 0;
+                this.level = 1;
+
+                this.updateDisplay(); 
+                
+                this.startBtn.style.display = 'inline-block';
+                this.pauseBtn.style.display = 'none';
+                this.restartBtn.style.display = 'none';
+                
+                this.draw(); 
+                this.messageDisplay.textContent = 'Click "Start Game" to begin flying! 🚀';
+            }
+
+            update() {
+                if (!this.gameRunning || this.gamePaused) return;
+
+                this.bird.velocity += this.bird.gravity;
+                this.bird.y += this.bird.velocity;
+
+                if (this.bird.y + this.bird.height >= this.canvasHeight - 20) {
+                    this.gameOver();
+                    return;
+                }
+                if (this.bird.y <= 0) {
+                    this.bird.y = 0;
+                    this.bird.velocity = 0;
+                }
+
+                this.updatePipes();
+                this.checkCollisions();
+                this.updateScore();
+            }
+
+            updatePipes() {
+                const currentTime = Date.now();
+                
+                if (currentTime - this.lastPipeTime > this.pipeInterval) {
+                    this.addPipe();
+                    this.lastPipeTime = currentTime;
+                }
+
+                this.pipes.forEach(pipe => {
+                    pipe.x -= this.pipeSpeed;
+                });
+
+                this.pipes = this.pipes.filter(pipe => pipe.x + this.pipeWidth > 0);
+            }
+
+            addPipe() {
+                const minHeight = 50;
+                const maxHeight = this.canvasHeight - this.pipeGap - minHeight - 20; 
+                const topHeight = Math.random() * (maxHeight - minHeight) + minHeight;
+                
+                this.pipes.push({
+                    x: this.canvasWidth,
+                    topHeight: topHeight,
+                    bottomY: topHeight + this.pipeGap,
+                    passed: false
+                });
+            }
+
+            checkCollisions() {
+                const b = this.bird;
+
+                for (let i = 0; i < this.pipes.length; i++) {
+                    const p = this.pipes[i];
+
+                    if (!p.passed && b.x > p.x + this.pipeWidth) {
+                        p.passed = true;
+                        this.score += 10;
+                        this.updateDisplay();
+                    }
+
+                    if (b.x < p.x + this.pipeWidth && b.x + b.width > p.x) {
+                        if (b.y < p.topHeight || b.y + b.height > p.bottomY) {
+                            this.gameOver();
+                            return;
+                        }
+                    }
+                }
+            }
+
+            updateScore() {
+                const newLevel = Math.floor(this.score / 100) + 1;
+                if (newLevel > this.level) {
+                    this.level = newLevel;
+                    this.pipeSpeed = Math.min(this.basePipeSpeed + (this.level - 1) * 0.5, 5); 
+                    this.pipeInterval = Math.max(2000 - (this.level - 1) * 100, 1500); 
+                    this.messageDisplay.textContent = `Level ${this.level}! Speed increased! ⚡`;
+                    setTimeout(() => {
+                        if (this.gameRunning && !this.gamePaused) {
+                            this.messageDisplay.textContent = 'Use SPACE, click, or FLAP button! 🚀';
+                        }
+                    }, 2000);
+                }
+            }
+
+            draw() {
+                this.ctx.clearRect(0, 0, this.canvasWidth, this.canvasHeight);
+                const gradient = this.ctx.createLinearGradient(0, 0, 0, this.canvasHeight);
+                gradient.addColorStop(0, '#87CEEB');
+                gradient.addColorStop(0.5, '#87CEEB');
+                gradient.addColorStop(1, '#98FB98');
+                this.ctx.fillStyle = gradient;
+                this.ctx.fillRect(0, 0, this.canvasWidth, this.canvasHeight);
+
+                this.drawPipes();
+                this.drawBird();
+
+                this.ctx.fillStyle = '#8B4513'; 
+                this.ctx.fillRect(0, this.canvasHeight - 20, this.canvasWidth, 20);
+                this.ctx.fillStyle = '#228B22'; 
+                this.ctx.fillRect(0, this.canvasHeight - 20, this.canvasWidth, 5);
+            }
+
+            drawPipes() {
+                const pipeColor = '#228B22'; 
+                const capColor = '#32CD32'; 
+                const capHeight = 20;
+
+                this.pipes.forEach(pipe => {
+                    this.ctx.fillStyle = pipeColor;
+                    this.ctx.fillRect(pipe.x, 0, this.pipeWidth, pipe.topHeight);
+                    this.ctx.fillStyle = capColor;
+                    this.ctx.fillRect(pipe.x - 5, pipe.topHeight - capHeight, this.pipeWidth + 10, capHeight);
+                    
+                    this.ctx.fillStyle = pipeColor;
+                    this.ctx.fillRect(pipe.x, pipe.bottomY, this.pipeWidth, this.canvasHeight - pipe.bottomY);
+                    this.ctx.fillStyle = capColor;
+                    this.ctx.fillRect(pipe.x - 5, pipe.bottomY, this.pipeWidth + 10, capHeight);
+                });
+            }
+
+            drawBird() {
+                const b = this.bird;
+                this.ctx.save();
+                this.ctx.translate(b.x + b.width / 2, b.y + b.height / 2);
+                
+                const maxRotation = Math.PI / 4; 
+                const rotation = Math.max(-maxRotation, Math.min(maxRotation, b.velocity / 10)); 
+                this.ctx.rotate(rotation);
+                
+                // Bird Body
+                this.ctx.fillStyle = b.color; 
+                this.ctx.fillRect(-b.width / 2, -b.height / 2, b.width, b.height);
+                
+                // Wing 
+                this.ctx.fillStyle = '#FFA500'; 
+                this.ctx.fillRect(-b.width / 2 + 5, -b.height / 2 + 5, 15, 10);
+                
+                // Eye 
+                this.ctx.fillStyle = 'white';
+                this.ctx.beginPath();
+                this.ctx.arc(-b.width / 2 + 30, -b.height / 2 + 10, 5, 0, Math.PI * 2);
+                this.ctx.fill();
+                this.ctx.fillStyle = 'black';
+                this.ctx.beginPath();
+                this.ctx.arc(-b.width / 2 + 30, -b.height / 2 + 10, 2, 0, Math.PI * 2);
+                this.ctx.fill();
+                
+                // Beak
+                this.ctx.fillStyle = '#FF8C00'; 
+                this.ctx.beginPath();
+                this.ctx.moveTo(-b.width / 2 + b.width, -b.height / 2 + 10);
+                this.ctx.lineTo(-b.width / 2 + b.width + 10, -b.height / 2 + 15);
+                this.ctx.lineTo(-b.width / 2 + b.width, -b.height / 2 + 20);
+                this.ctx.fill();
+
+                this.ctx.restore();
+            }
+
+            gameOver() {
+                this.gameRunning = false;
+                this.gamePaused = false;
+                
+                if (this.score > this.highScore) {
+                    this.highScore = this.score;
+                    localStorage.setItem('flappyHighScore', this.highScore);
+                    this.messageDisplay.textContent = `New High Score! ${this.score} points! 🎉`;
+                } else {
+                    this.messageDisplay.textContent = `Game Over! Score: ${this.score} 🏆`;
+                }
+                
+                this.updateDisplay();
+                
+                this.startBtn.style.display = 'inline-block';
+                this.pauseBtn.style.display = 'none';
+                this.restartBtn.style.display = 'inline-block';
+            }
+
+            updateDisplay() {
+                this.scoreDisplay.textContent = this.score;
+                this.highScoreDisplay.textContent = this.highScore;
+                this.levelDisplay.textContent = this.level;
+            }
+
+            gameLoop() {
+                if (!this.gameRunning || this.gamePaused) return;
+                
+                this.update();
+                this.draw();
+                
+                requestAnimationFrame(() => this.gameLoop());
+            }
+        }
+
+
+        // Global functions to call class methods from HTML buttons
+        function initializeGame() {
+            // Only initialize if the canvas exists on the page
+            if (document.getElementById('gameCanvas')) {
+                gameInstance = new FlappyBirdGame();
+            }
+        }
+
+        function startGame() {
+            if (gameInstance) { gameInstance.startGame(); }
+        }
+
+        function togglePause() {
+            if (gameInstance) { gameInstance.togglePause(); }
+        }
+
+        function restartGame() {
+            if (gameInstance) { gameInstance.restartGame(); }
+        }
+
+        function accelerate(value) {
+            if (gameInstance && gameInstance.gameRunning && !gameInstance.gamePaused) {
+                gameInstance.bird.velocity = value;
+            } else if (value < 0 && gameInstance && !gameInstance.gameRunning && !gameInstance.gameStarted) {
+                // If user clicks Flap before starting, start the game (better UX)
+                startGame();
+            }
+        }
+
+
+        // Initialize the Home page when the page first loads
+        document.addEventListener('DOMContentLoaded', () => {
+            renderPage();
+        });
+    </script>
+</body>
+</html>
